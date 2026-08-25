@@ -4,3 +4,5 @@ jszip.min.js
 
 # Archivos generados por Chrome (no son código fuente)
 _metadata/
+*.crx
+*.pem
