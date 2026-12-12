@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{width:326px;margin:18px;color:#192838;font:14px "Segoe UI",sans-serif}
+header,.line,label,.top,.title,.main,button{display:flex;align-items:center;gap:8px}
+header{font-size:17px;gap:11px}
+#version{display:inline-block;vertical-align:middle;font:600 12px "Segoe UI";color:#234363;background:#e8eff7;border-radius:6px;padding:2px 7px}
+#url,#status{font-size:12px;color:#566578;overflow-wrap:anywhere;line-height:1.45}
+#status{text-align:center}
+fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
+#preview{border-radius:11px;overflow:hidden;font-size:12px;box-shadow:0 0 0 1px #0002;background:white;color:#17151b}
+.top,.title,.line{justify-content:space-between}
+.top{background:white;border-bottom:1px solid #e1dfe4;padding:8px 13px;font-weight:600}
+.main{align-items:stretch}
+aside{background:var(--raised);color:var(--link);text-align:center;padding:0 11px;font-size:16px;line-height:32px}
+section{flex:1;padding:9px 12px 12px 1px}
+.title{font-size:14px;font-weight:600;margin-bottom:7px}
+b,.selected{background:var(--accent);color:white}
+b{font-size:11px;padding:4px 8px;border-radius:4px}
+.row{padding:4px 8px}
+.row:not(.selected){background:var(--panel);color:var(--ink)}
+.line{margin:16px 0 10px}
+label{font-size:13px;gap:5px;cursor:pointer}
+input,button{cursor:pointer;accent-color:#243c56}
+#palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{border:1px solid #d8dfe6;background:white;color:inherit;width:100%;border-radius:8px;padding:10px;font:600 14px "Segoe UI";justify-content:center}
+button:hover{background:#f3f6fa}
+button:disabled{opacity:.55;cursor:default}
+#palette button{padding:8px 6px;font-size:13px;justify-content:flex-start}
+i{border-radius:50%;width:17px;height:17px;margin-left:4px}
+[aria-pressed=true]{border-color:#244364;box-shadow:inset 0 0 0 1px #244364}
+.custom{margin:12px 0 14px}
+input[type=color]{width:38px;height:30px;border:0;background:white;padding:0}
+output{font:13px monospace;margin-left:auto}
+#apply{background:#1a3048;color:white}
+#apply:hover{background:#294965}
+#reset{border:none;color:#526174;font-size:13px;margin:3px 0}
