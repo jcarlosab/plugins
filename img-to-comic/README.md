@@ -1,44 +1,20 @@
-# ImgToComic: Web Image to PDF/CBZ
+# ImgToComic
 
-Extension para Chrome que extrae, selecciona y empaqueta imagenes de cualquier pagina web en formato PDF o Comic Book Archive (CBZ).
+Pulsa **Buscar imágenes**, elige PDF o CBZ y marca las páginas que quieras. Mantén abierto el panel hasta que empiece la descarga. El orden es el de la página web, aunque desmarques y vuelvas a marcar imágenes.
 
-![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
-![Chrome](https://img.shields.io/badge/Chrome-Extension-orange.svg)
+- **PDF** crea una página A4 por imagen. Convierte el contenido a JPEG sobre blanco y limita el lado mayor a 4096 píxeles. En imágenes animadas se usa un fotograma.
+- **CBZ** almacena los archivos originales en un ZIP sin recomprimir, con nombres numerados. Admite JPEG, PNG, GIF, WebP, AVIF y BMP. La compatibilidad final depende del lector.
 
-## Caracteristicas
+La extensión busca etiquetas de imagen, descarta duplicados y omite miniaturas menores de 50 píxeles en ambos ejes. Desplázate por la página antes de buscar si hay carga diferida. Algunas imágenes protegidas, caducadas o en otros formatos pueden quedar fuera. El panel indica cuántas se han incluido.
 
-- Extrae todas las imagenes de la pagina actual
-- Seleccion visual con grid de miniaturas
-- Exportar a **PDF** (via jsPDF)
-- Exportar a **CBZ** (Comic Book Archive via JSZip)
-- Seleccionar/deseleccionar imagenes individuales
-- Barra de progreso durante la generacion
+## Acceso y procesamiento
 
-## Instalacion
+El acceso a sitios permite leer imágenes alojadas en otros dominios. La extracción se inicia al pulsar el botón. El PDF o CBZ se construye en el navegador, sin servicios externos ni bibliotecas que haya que descargar a mano. Esta versión no altera las cabeceras de red de otras páginas.
 
-1. Descarga las dependencias locales (ver seccion Dependencias)
-2. Abre `chrome://extensions/`
-3. Activa el **Modo desarrollador**
-4. Clica **Cargar extension sin empaquetar**
-5. Selecciona la carpeta `img-to-comic`
+## Instalación
 
-## Dependencias
-
-Debido a las restricciones de Manifest V3, las librerias se deben instalar localmente:
-
-1. **jsPDF**: Descarga `jspdf.umd.min.js` desde [cdnjs](https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js) y colocalo en esta carpeta
-2. **JSZip**: Descarga `jszip.min.js` desde [cdnjs](https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js) y colocalo en esta carpeta
-
-## Archivos
-
-- `manifest.json` - Configuracion de la extension
-- `popup.html` - Interfaz del popup
-- `popup.js` - Logica de seleccion y generacion
-- `background.js` - Service worker (extraccion de imagenes)
-- `content.js` - Inyeccion en la pagina activa
-- `rules.json` - Reglas de declarativeNetRequest
-- `icon.png` - Icono de la extension
+Desde `chrome://extensions`, activa el modo de desarrollador, pulsa **Cargar descomprimida** y selecciona la carpeta `img-to-comic`. Consulta la [guía del repositorio](../README.md) para actualizar.
 
 ## Licencia
 
-**GPLv3**
+GNU GPLv3

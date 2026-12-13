@@ -27,7 +27,7 @@ async function init(){
   const host=url.protocol+'//'+url.hostname+'/*'
   const id='mc-'+Array.from(host,c=>c.charCodeAt(0).toString(16)).join('')
   const target={tabId:tab.id}
-  $('#url').textContent=url.host+url.pathname.split('/.magnolia')[0]
+  $('#url').title=$('#url').textContent=url.host+url.pathname.split('/.magnolia')[0]
   const saved=(await chrome.storage.local.get(key))[key]
   $('#dark').checked=!!saved?.dark
   preview(saved?.color||colors.Océano)
@@ -35,7 +35,7 @@ async function init(){
   if(!valid[0].result) return say('Abre AdminCentral después de iniciar sesión en Magnolia.')
   $('fieldset').disabled=false
   $('#reset').disabled=!saved
-  say('El tema se guarda solo para este entorno.')
+  say('Se aplica automáticamente en este entorno.')
   async function act(reset){
     $('fieldset').disabled=true
     try{
@@ -69,4 +69,3 @@ async function init(){
   $('#reset').onclick=()=>act(true)
 }
 init().catch(()=>say('Abre Magnolia AdminCentral y vuelve a intentarlo.'))
-

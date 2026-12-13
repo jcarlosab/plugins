@@ -1,21 +1,18 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const keys = ['blockShorts', 'hideComments', 'hideSecondary'];
-
-    // Load saved settings
-    chrome.storage.local.get(keys, (result) => {
-        keys.forEach(key => {
-            const toggle = document.getElementById(key);
-            // Default to true if not set
-            toggle.checked = result[key] !== false;
-        });
-    });
-
-    // Save settings on change
-    keys.forEach(key => {
-        document.getElementById(key).addEventListener('change', (e) => {
-            const setting = {};
-            setting[key] = e.target.checked;
-            chrome.storage.local.set(setting);
-        });
-    });
-});
+document.querySelector('#version').textContent='v'+chrome.runtime.getManifest().version
+const inputs=[...document.querySelectorAll('input')]
+const statusEl=document.querySelector('#status')
+function show(settings){
+  for(const input of inputs) input.checked=settings[input.id]!==false
+  const n=inputs.filter(i=>i.checked).length
+  statusEl.textContent=n+' de 3 filtros activos · Guardado automático'
+  document.querySelector('#reset').disabled=!n
+}
+async function load(){show(await chrome.storage.local.get(inputs.map(i=>i.id)))}
+async function save(){
+  const settings=Object.fromEntries(inputs.map(i=>[i.id,i.checked]))
+  try {await chrome.storage.local.set(settings);show(settings)}
+  catch {await load();statusEl.textContent='No se pudieron guardar los filtros.'}
+}
+document.querySelector('#reset').onclick=()=>{inputs.forEach(i=>i.checked=false);save()}
+inputs.forEach(i=>i.onchange=save)
+load()

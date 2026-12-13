@@ -1,273 +1,148 @@
-let protectionEnabled = true;
-let eventListeners = [];
-
-function removeAllEventListeners() {
-  // Lista de todos los tipos de eventos comunes
-  const eventTypes = [
-    'click', 'dblclick', 'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout',
-    'touchstart', 'touchend', 'touchmove', 'touchcancel',
-    'keydown', 'keyup', 'keypress',
-    'contextmenu'
-  ];
-  
-  // Limpiar listeners antiguos
-  eventListeners.forEach(({ type, listener }) => {
-    document.removeEventListener(type, listener, true);
-  });
-  eventListeners = [];
-  
-  // Solo aplicar si está activado
-  if (!protectionEnabled) {
-    return;
+(() => {
+  if(globalThis.linkViewerReady) return
+  globalThis.linkViewerReady=true
+  let close=()=>{}, protect=true
+  const element=(tag,cls,text)=>{
+    const el=document.createElement(tag)
+    el.className=cls
+    if(text!=null) el.textContent=text
+    return el
   }
-  
-  // Método efectivo: Detener la propagación de eventos maliciosos
-  eventTypes.forEach(eventType => {
-    const listener = function(e) {
-      // NO bloquear si el evento viene de nuestro plugin
-      if (e.target.closest('.link-viewer-popup') || 
-          e.target.closest('.link-overlay-tooltip') ||
-          e.target.classList.contains('link-notification')) {
-        return; // Permitir eventos del plugin
+  chrome.storage.local.onChanged.addListener(data=>{
+    if(data.protectionEnabled) protect=data.protectionEnabled.newValue!==false
+  })
+  chrome.runtime.onMessage.addListener(({action,enabled,css},sender,reply)=>{
+    close()
+    if(action==='hideAll'){reply({});return}
+    const links=Array.from(document.links).filter(a=>a.localName==='a')
+    if(!links.length){reply({empty:true});return}
+    protect=enabled
+    const host=element('div','')
+    const root=host.attachShadow({mode:'closed'})
+    const controller=new AbortController()
+    const signal=controller.signal
+    const sheet=new CSSStyleSheet()
+    sheet.replaceSync(css)
+    root.adoptedStyleSheets=[sheet]
+    document.documentElement.append(host)
+    let observer,frame,timer
+    const notice=element('div','notice')
+    notice.role='status'
+    root.append(notice)
+    function alertUser(text){
+      notice.textContent=text
+      clearTimeout(timer)
+      timer=setTimeout(()=>notice.textContent='',2100)
+    }
+    async function copy(value){
+      try{await navigator.clipboard.writeText(value);alertUser('Copiado al portapapeles')}
+      catch{alertUser('No se pudo copiar. Selecciona la URL manualmente.')}
+    }
+    const previous=document.activeElement
+    close=()=>{
+      controller.abort()
+      observer?.disconnect()
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      host.remove()
+      if(previous?.isConnected && action==='showList') previous.focus({preventScroll:true})
+      close=()=>{}
+    }
+    window.addEventListener('keydown',e=>{if(e.key==='Escape') close()},{signal,capture:true})
+    document.addEventListener('click',e=>{
+      if(!protect || e.target===host || !e.target.closest?.('[data-ad],.ad,.popup-ad,.ad-banner')) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      alertUser('Clic en anuncio bloqueado')
+    },{signal,capture:true})
+    if(action==='showList'){
+      const dialog=element('dialog','panel')
+      const head=element('header','')
+      const title=element('strong','','Enlaces')
+      const exit=element('button','exit','Cerrar')
+      exit.onclick=()=>close()
+      head.append(title,exit)
+      const search=element('input','')
+      search.type='search'
+      search.placeholder='Buscar por texto o dirección'
+      search.setAttribute('aria-label',search.placeholder)
+      const list=element('div','list')
+      const all=element('button','primary')
+      const data=links.map((a,i)=>({url:a.href,name:a.textContent.trim()||a.getAttribute('aria-label')||'Sin texto',i}))
+      let filtered,offset
+      const next=element('button','more','Mostrar más')
+      function chunk(){
+        const fragment=new DocumentFragment()
+        for(const item of filtered.slice(offset,offset+80)){
+          const row=element('div','entry')
+          const info=element('div','info')
+          info.append(element('b','',item.i+1+' · '+item.name),element('span','',item.url))
+          const btn=element('button','','Copiar')
+          btn.dataset.index=item.i
+          row.append(info,btn)
+          fragment.append(row)
+        }
+        offset+=80
+        list.append(fragment,next)
+        next.hidden=offset>=filtered.length
       }
-      
-      // NO bloquear elementos interactivos normales (input, select, button, textarea, a)
-      const interactiveElements = ['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA', 'A', 'LABEL'];
-      if (interactiveElements.includes(e.target.tagName)) {
-        // Verificar que no sea un elemento con atributos sospechosos
-        const hasSuspiciousAttrs = e.target.hasAttribute('onclick') || 
-                                   e.target.hasAttribute('data-ad') ||
-                                   e.target.classList.toString().match(/ad|popup|banner/i);
-        
-        if (!hasSuspiciousAttrs) {
-          return; // Permitir elementos interactivos legítimos
+      function render(){
+        const q=search.value.toLowerCase().trim()
+        filtered=data.filter(x=>!q || x.url.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
+        title.textContent='Enlaces · '+filtered.length
+        all.textContent='Copiar resultados ('+filtered.length+')'
+        all.disabled=!filtered.length
+        list.replaceChildren()
+        offset=0
+        if(!filtered.length) list.append(element('p','','No hay coincidencias.'))
+        chunk()
+        list.scrollTop=0
+      }
+      list.onclick=e=>{const item=data[e.target.dataset.index];if(item) copy(item.url)}
+      search.oninput=render
+      next.onclick=chunk
+      all.onclick=()=>copy(filtered.map(x=>x.url).join('\n'))
+      dialog.append(head,search,list,all,notice)
+      dialog.onclick=e=>{
+        const box=dialog.getBoundingClientRect()
+        if(e.target===dialog && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)) close()
+      }
+      dialog.oncancel=()=>close()
+      root.append(dialog)
+      render()
+      dialog.showModal()
+      search.focus()
+    }else{
+      const visible=new Map()
+      function layout(){
+        frame=0
+        for(const [a,btn] of visible){
+          const rect=a.getBoundingClientRect()
+          btn.style.left=Math.max(4,Math.min(innerWidth-254,rect.left))+'px'
+          btn.style.top=Math.max(2,rect.top-29)+'px'
         }
       }
-      
-      // Bloquear el resto
-      e.stopImmediatePropagation();
-      e.stopPropagation();
-    };
-    
-    document.addEventListener(eventType, listener, true);
-    eventListeners.push({ type: eventType, listener });
-  });
-  
-  // Bloquear window.open
-  if (protectionEnabled) {
-    window.open = function() {
-      return null;
-    };
-  }
-  
-  // Restaurar scroll
-  document.body.style.overflow = '';
-  document.documentElement.style.overflow = '';
-  document.body.style.position = '';
-  
-  // Mostrar notificación
-  showProtectionNotification(true);
-}
-
-function showProtectionNotification(enabled) {
-  const notification = document.createElement('div');
-  notification.className = 'link-notification';
-  notification.textContent = enabled ? '🛡️ Protección activada' : '⚠️ Protección desactivada';
-  
-  document.body.appendChild(notification);
-  
-  setTimeout(() => {
-    if (notification.parentNode) {
-      notification.style.opacity = '0';
-      notification.style.transition = 'opacity 0.3s';
-      setTimeout(() => {
-        if (notification.parentNode) {
-          notification.remove();
+      function request(){if(!frame) frame=requestAnimationFrame(layout)}
+      const numbers=new Map(links.map((a,i)=>[a,i+1]))
+      observer=new IntersectionObserver(entries=>{
+        for(const {target:a,isIntersecting} of entries){
+          if(!isIntersecting){visible.get(a)?.remove();visible.delete(a);continue}
+          if(visible.has(a)) continue
+          const btn=element('button','tag',numbers.get(a)+' · '+a.href)
+          btn.title='Copiar '+a.href
+          btn.onclick=()=>copy(a.href)
+          visible.set(a,btn)
+          root.append(btn)
         }
-      }, 300);
+        request()
+      })
+      links.forEach(a=>observer.observe(a))
+      window.addEventListener('scroll',request,{capture:true,passive:true,signal})
+      window.addEventListener('resize',request,{signal})
+      const exit=element('button','dismiss','Cerrar etiquetas  ×')
+      exit.onclick=()=>close()
+      root.append(exit)
     }
-  }, 2000);
-}
-
-// Cargar estado de protección desde storage
-chrome.storage.local.get(['protectionEnabled'], (result) => {
-  protectionEnabled = result.protectionEnabled !== false; // Por defecto true
-  
-  // EJECUTAR AUTOMÁTICAMENTE AL CARGAR LA PÁGINA
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', removeAllEventListeners);
-  } else {
-    removeAllEventListeners();
-  }
-});
-
-// Escuchar mensajes del popup
-chrome.runtime.onMessage.addListener((request) => {
-  if (request.action === 'showList') {
-    showLinksList();
-  } else if (request.action === 'showOverlay') {
-    showLinksOverlay();
-  } else if (request.action === 'hideAll') {
-    hideAll();
-  } else if (request.action === 'toggleProtection') {
-    protectionEnabled = request.enabled;
-    removeAllEventListeners(); // Reaplica o quita la protección
-    showProtectionNotification(protectionEnabled);
-  }
-});
-
-// Mostrar lista de enlaces como popup
-function showLinksList() {
-  // Remover elementos existentes
-  const existing = document.getElementById('link-viewer-popup');
-  if (existing) existing.remove();
-  
-  const overlays = document.querySelectorAll('.link-overlay-tooltip');
-  overlays.forEach(el => el.remove());
-  
-  // Obtener todos los enlaces
-  const links = document.querySelectorAll('a[href]');
-  const linkData = Array.from(links).map((link, index) => ({
-    index: index + 1,
-    href: link.href,
-    text: link.textContent.trim() || '(sin texto)'
-  }));
-  
-  // Crear popup centrado
-  const popup = document.createElement('div');
-  popup.id = 'link-viewer-popup';
-  popup.className = 'link-viewer-popup';
-  
-  popup.innerHTML = `
-    <div class="popup-header">
-      <h3>🔗 Enlaces encontrados: ${linkData.length}</h3>
-      <button id="close-popup" class="close-btn-popup">✕</button>
-    </div>
-    <div class="popup-actions">
-      <button id="copy-all-links" class="action-btn primary">
-        📋 Copiar Todos
-      </button>
-    </div>
-    <div id="links-container" class="links-container"></div>
-  `;
-  
-  document.body.appendChild(popup);
-  
-  const container = document.getElementById('links-container');
-  
-  linkData.forEach(link => {
-    const linkItem = document.createElement('div');
-    linkItem.className = 'link-item';
-    
-    linkItem.innerHTML = `
-      <div class="link-number">#${link.index}</div>
-      <div class="link-info">
-        <div class="link-text">${link.text.substring(0, 40)}${link.text.length > 40 ? '...' : ''}</div>
-        <div class="link-url">${link.href}</div>
-      </div>
-      <button class="copy-btn" data-href="${link.href}">📋</button>
-    `;
-    
-    container.appendChild(linkItem);
-  });
-  
-  // Event listeners
-  document.getElementById('close-popup').addEventListener('click', () => {
-    popup.remove();
-  });
-  
-  document.getElementById('copy-all-links').addEventListener('click', () => {
-    const allLinks = linkData.map(l => l.href).join('\n');
-    navigator.clipboard.writeText(allLinks).then(() => {
-      showNotification('¡Todos los enlaces copiados!');
-    });
-  });
-  
-  document.querySelectorAll('.copy-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const href = e.currentTarget.getAttribute('data-href');
-      navigator.clipboard.writeText(href).then(() => {
-        const originalText = e.currentTarget.textContent;
-        e.currentTarget.textContent = '✓';
-        e.currentTarget.style.background = '#4CAF50';
-        setTimeout(() => {
-          e.currentTarget.textContent = originalText;
-          e.currentTarget.style.background = '';
-        }, 1500);
-      });
-    });
-  });
-  
-  // Cerrar al hacer clic fuera
-  popup.addEventListener('click', (e) => {
-    if (e.target === popup) {
-      popup.remove();
-    }
-  });
-}
-
-// Mostrar enlaces como overlay sobre cada enlace
-function showLinksOverlay() {
-  // Remover elementos existentes
-  const existing = document.getElementById('link-viewer-popup');
-  if (existing) existing.remove();
-  
-  const overlays = document.querySelectorAll('.link-overlay-tooltip');
-  overlays.forEach(el => el.remove());
-  
-  // Obtener todos los enlaces
-  const links = document.querySelectorAll('a[href]');
-  
-  links.forEach((link, index) => {
-    const rect = link.getBoundingClientRect();
-    
-    const tooltip = document.createElement('div');
-    tooltip.className = 'link-overlay-tooltip';
-    tooltip.innerHTML = `
-      <span class="overlay-number">#${index + 1}</span>
-      <span class="overlay-url">${link.href}</span>
-      <button class="overlay-copy-btn" data-href="${link.href}">📋</button>
-    `;
-    
-    tooltip.style.top = `${window.scrollY + rect.top - 35}px`;
-    tooltip.style.left = `${window.scrollX + rect.left}px`;
-    
-    document.body.appendChild(tooltip);
-    
-    // Event listener para copiar
-    tooltip.querySelector('.overlay-copy-btn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const href = e.target.getAttribute('data-href');
-      navigator.clipboard.writeText(href).then(() => {
-        e.target.textContent = '✓';
-        e.target.style.background = '#4CAF50';
-        setTimeout(() => {
-          e.target.textContent = '📋';
-          e.target.style.background = '';
-        }, 1500);
-      });
-    });
-  });
-}
-
-// Ocultar
-function hideAll() {
-  const popup = document.getElementById('link-viewer-popup');
-  if (popup) popup.remove();
-  
-  const overlays = document.querySelectorAll('.link-overlay-tooltip');
-  overlays.forEach(el => el.remove());
-}
-
-// Mostrar notificación temporal
-function showNotification(message) {
-  const notification = document.createElement('div');
-  notification.className = 'link-notification';
-  notification.textContent = message;
-  document.body.appendChild(notification);
-  
-  setTimeout(() => {
-    notification.style.opacity = '0';
-    setTimeout(() => notification.remove(), 300);
-  }, 2000);
-}
+    reply({})
+  })
+})()

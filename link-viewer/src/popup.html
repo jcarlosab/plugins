@@ -1,32 +1,13 @@
-<!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="UTF-8">
-		<link rel="stylesheet" href="../styles/popup.css">
-	</head>
-	<body>
-		<h2>Link Viewer</h2>
-		
-		<div class="protection-toggle">
-			<label class="toggle-label">
-			<span class="toggle-text">⚔️ Bloquear scripts web</span>
-			<input type="checkbox" id="protectionToggle">
-			<span class="toggle-slider"></span>
-			</label>
-		</div>
-		
-		<button id="showList" class="btn btn-primary">
-			📋 Mostrar Lista (Popup)
-		</button>
-		
-		<button id="showOverlay" class="btn btn-secondary">
-			🔗 Mostrar Sobre Enlaces
-		</button>
-		
-		<button id="hideAll" class="btn btn-danger">
-			👁️‍🗨️ Ocultar
-		</button>
-
-		<script src="popup.js"></script>
-	</body>
-</html>
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Link Viewer</title>
+<link rel="stylesheet" href="../styles/popup.css">
+<body>
+<header><img alt="" src="../assets/images/icon48.png"><div><h1>Link Viewer</h1><small>Explora y copia enlaces.</small></div><span id="version"></span></header>
+<div class="card"><label class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11Q4 18 4 11V5z M8 12l3 3 5-6"/></svg><div><strong>Protección de clics</strong><small>Limita clics en anuncios al consultar enlaces.</small></div><input type="checkbox" id="protectionToggle" role="switch" aria-label="Protección de clics"></label></div>
+<button class="primary" id="showList">Ver lista de enlaces</button>
+<div class="actions"><button id="showOverlay">Ver sobre la página</button><button id="hideAll">Ocultar enlaces</button></div>
+<div id="status" role="status"></div>
+<script src="popup.js"></script>
+</body></html>

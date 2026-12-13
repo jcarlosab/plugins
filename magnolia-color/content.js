@@ -54,16 +54,21 @@
     muted:'756d80 595959 4d4d4d 474747 454049',
     ink:'17151b 28252e 1a1a1a 1a171a 2f2b38 000000 333333'
   })) for(const hex of list.split(' ')) lookup.set(hex.match(/../g).map(x=>parseInt(x,16)).join(', '),role)
+  const eligibleRules=new WeakMap()
+  function eligible(rule){
+    const cached=eligibleRules.get(rule)
+    if(cached!==undefined) return cached
+    const selectors=rule.selectorText.split(',').map(s=>s.trim())
+    const matches=!selectors.some(s=>/horizontallayout-header|\.header\b|findbar(?!AndApplauncher)|slot-menu-component|slot-badge-layout|slot-favorites|slot-logo|shell-tabsheet/i.test(s) ||
+        /(?:^|[\s>])(?:html|body|\.v-app(?:-loading)?|\.viewportLayout|\.shell|\.v-verticallayout-shell|\.v-verticallayout-v-app-launcher|\.v-app-launcher|\.findbarAndApplauncher|\.app-list(?:\.section)?(?:::after)?|\.spacer)$/.test(s)) && rule.style.cssText.includes('rgb(')
+    eligibleRules.set(rule,matches)
+    return matches
+  }
   function recolor(rules,p) {
     for(const rule of rules){
       if(rule.cssRules) recolor(rule.cssRules,p)
       if(!rule.selectorText || !rule.style) continue
-      // Match the surface itself, never its entire subtree.
-      const selectors=rule.selectorText.split(',').map(s=>s.trim())
-      if(selectors.some(s=>/horizontallayout-header|\.header\b|findbar(?!AndApplauncher)|slot-menu-component|slot-badge-layout|slot-favorites|slot-logo|shell-tabsheet/i.test(s) ||
-        /(?:^|[\s>])(?:html|body|\.v-app(?:-loading)?|\.viewportLayout|\.shell|\.v-verticallayout-shell|\.v-verticallayout-v-app-launcher|\.v-app-launcher|\.findbarAndApplauncher|\.app-list(?:\.section)?(?:::after)?|\.spacer)$/.test(s))) continue
-      const decl=rule.style
-      if(!decl.cssText.includes('rgb(')) continue
+      if(!eligible(rule)) continue
       const inverted=/actionbar|notification|tooltip|row-selected|button-primary|button-commit|item:hover/.test(rule.selectorText)
       const changes=[]
       for(const prop of decl){
@@ -166,5 +171,5 @@
     },()=>reply({failed:true}))
     return true
   })
-  chrome.storage.local.get(key).then(data=>apply(data[key]))
+  chrome.storage.local.get(key).then(data=>{if(data[key] && !config) apply(data[key])})
 })()

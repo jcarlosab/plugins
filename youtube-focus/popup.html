@@ -1,48 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YouTube Focus</title>
-  <link rel="stylesheet" href="popup.css">
-</head>
+<meta charset="utf-8">
+<title>YouTube Focus</title>
+<link rel="stylesheet" href="popup.css">
 <body>
-  <div class="container">
-    <header>
-      <h1>YouTube Focus</h1>
-      <p>Personaliza tu experiencia</p>
-    </header>
-    
-    <div class="settings">
-      <div class="setting-item">
-        <label for="blockShorts">Bloquear Shorts</label>
-        <label class="switch">
-          <input type="checkbox" id="blockShorts">
-          <span class="slider round"></span>
-        </label>
-      </div>
-      
-      <div class="setting-item">
-        <label for="hideComments">Ocultar Comentarios</label>
-        <label class="switch">
-          <input type="checkbox" id="hideComments">
-          <span class="slider round"></span>
-        </label>
-      </div>
-      
-      <div class="setting-item">
-        <label for="hideSecondary">Ocultar Recomendaciones</label>
-        <label class="switch">
-          <input type="checkbox" id="hideSecondary">
-          <span class="slider round"></span>
-        </label>
-      </div>
-    </div>
-    
-    <footer>
-      <p>Cambios aplicados automáticamente</p>
-    </footer>
-  </div>
-  <script src="popup.js"></script>
-</body>
-</html>
+<header><img alt="" src="assets/images/ico-48px.png"><div><h1>YouTube Focus</h1><small>Elige qué ocultar en YouTube.</small></div><span id="version"></span></header>
+<div class="card">
+<label class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M10 9l5 3-5 3z"/></svg><div><strong>Shorts</strong><small>Vídeos breves y accesos directos</small></div><input type="checkbox" id="blockShorts" role="switch" aria-label="Shorts"></label>
+<label class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3z M7 9h10M7 12h6"/></svg><div><strong>Comentarios</strong><small>Conversaciones bajo el vídeo</small></div><input type="checkbox" id="hideComments" role="switch" aria-label="Comentarios"></label>
+<label class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z M15 4v16M18 8h1M18 12h1"/></svg><div><strong>Recomendaciones</strong><small>Conserva la lista de reproducción</small></div><input type="checkbox" id="hideSecondary" role="switch" aria-label="Recomendaciones"></label>
+</div>
+<button id="reset">Mostrar todo</button>
+<div id="status" role="status"></div>
+<script src="popup.js"></script>
+</body></html>
