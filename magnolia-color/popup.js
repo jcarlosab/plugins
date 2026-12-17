@@ -51,11 +51,14 @@ async function init(){
         return say('Colores originales restaurados.')
       }
       const theme={color:$('#color').value,dark:$('#dark').checked}
-      if(!await chrome.permissions.request({origins:[host]})) return say('Permite el acceso a este sitio para guardar el tema.')
-      const regs=await chrome.scripting.getRegisteredContentScripts({ids:[id]})
-      if(!regs.length) await chrome.scripting.registerContentScripts([{id,matches:[host],js:['content.js']}])
-      await chrome.scripting.executeScript({target,files:['content.js']})
-      const result=await chrome.tabs.sendMessage(tab.id,{mode:'theme',key,theme})
+      const request=action=>chrome.runtime.sendMessage({type:'themeRequest',action,host,id,tabId:tab.id,key,theme})
+      const prepared=request('prepare')
+      if(!await chrome.permissions.request({origins:[host]})){
+        await request('cancel')
+        return say('Permite el acceso a este sitio para guardar el tema.')
+      }
+      let result=await prepared
+      if(result.pending) result=await request('finish')
       if(result.failed) return say('No se pudo guardar el tema en Chrome.')
       if(result.invalid) return say('Abre AdminCentral y prueba de nuevo.')
       $('#reset').disabled=false

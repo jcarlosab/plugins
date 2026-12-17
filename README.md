@@ -6,7 +6,7 @@ Cuatro extensiones independientes en Manifest V3. Cada carpeta se puede cargar d
 | --- | --- | --- | --- |
 | ![](img-to-comic/icon48.png) | [ImgToComic](img-to-comic) | 1.1.0 | Selecciona imágenes y genera un PDF o un cómic CBZ. |
 | ![](link-viewer/assets/images/icon48.png) | [Link Viewer](link-viewer) | 1.1.0 | Busca, etiqueta y copia enlaces de la pestaña activa. |
-| ![](magnolia-color/48.png) | [Magnolia Color](magnolia-color) | 2.2.0 | Personaliza los colores de Magnolia AdminCentral por entorno. |
+| ![](magnolia-color/48.png) | [Magnolia Color](magnolia-color) | 2.2.11 | Personaliza los colores de Magnolia AdminCentral por entorno. |
 | ![](youtube-focus/assets/images/ico-48px.png) | [YouTube Focus](youtube-focus) | 1.3.0 | Oculta Shorts, comentarios y recomendaciones de forma independiente. |
 
 ## Instalación
