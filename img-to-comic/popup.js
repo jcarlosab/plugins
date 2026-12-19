@@ -3,30 +3,43 @@ const $=id=>document.getElementById(id)
 const say=text=>$('status').textContent=text
 let urls=[],tabId,busy=false
 const selected=new Set(),pending=new Map(),cache=new Map()
+function requestError(status){
+  const messages={
+    401:'El servidor requiere iniciar sesión (401)',
+    403:'El servidor no permite cargar esta imagen (403)',
+    429:'El servidor ha limitado las solicitudes (429)'
+  }
+  return Object.assign(new Error(messages[status]||'El servidor respondió con HTTP '+status),{status})
+}
 async function getBlob(url){
   if(cache.has(url)) return cache.get(url)
   if(pending.has(url)) return pending.get(url)
   const task=(async()=>{
     try{
       const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)})
-      if(!res.ok) throw Error()
+      if(!res.ok) throw requestError(res.status)
       const blob=await res.blob()
-      if(!blob.type.startsWith('image/')) throw Error()
+      if(!blob.type.startsWith('image/')) throw Error('El servidor no devolvió una imagen')
       return blob
-    }catch{
+    }catch(error){
+      if([401,403,429].includes(error.status)) throw error
       const [result]=await chrome.scripting.executeScript({target:{tabId},args:[url],func:async src=>{
         const res=await fetch(src,{signal:AbortSignal.timeout(15000)})
-        if(!res.ok) throw Error()
+        if(!res.ok) return {status:res.status}
         const blob=await res.blob()
-        if(!blob.type.startsWith('image/')) throw Error()
-        return new Promise((resolve,reject)=>{
+        if(!blob.type.startsWith('image/')) return {notImage:true}
+        const data=await new Promise((resolve,reject)=>{
           const reader=new FileReader()
           reader.onerror=reject
           reader.onload=()=>resolve(reader.result)
           reader.readAsDataURL(blob)
         })
+        return {data}
       }})
-      return (await fetch(result.result)).blob()
+      if(result?.result?.status) throw requestError(result.result.status)
+      if(result?.result?.notImage) throw Error('El servidor no devolvió una imagen')
+      if(typeof result?.result?.data!=='string') throw Error('No se pudo acceder a la imagen')
+      return (await fetch(result.result.data)).blob()
     }
   })()
   pending.set(url,task)
@@ -48,8 +61,17 @@ async function drain(){
     try{
       const blob=await getBlob(urls[img.dataset.page])
       const object=URL.createObjectURL(blob)
-      try{img.src=object;await img.decode()}finally{URL.revokeObjectURL(object)}
-    }catch{img.alt='Sin vista previa'}
+      try{img.src=object;await img.decode()}
+      catch{throw Error('El navegador no pudo leer el formato de imagen')}
+      finally{URL.revokeObjectURL(object)}
+    }catch(error){
+      const reason=error?.name==='TimeoutError'?'La imagen tardó demasiado en responder':
+        error?.message||'No se pudo cargar la imagen'
+      img.removeAttribute('src')
+      img.alt='Sin vista previa'
+      img.parentElement.title=reason
+      img.parentElement.setAttribute('aria-label','Página '+(Number(img.dataset.page)+1)+': '+reason)
+    }
     finally{running--}
   }
 }
