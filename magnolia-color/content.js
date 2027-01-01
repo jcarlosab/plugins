@@ -81,6 +81,7 @@
       if(!rule.selectorText || !rule.style) continue
       if(!eligible(rule)) continue
       const inverted=/actionbar|notification|tooltip|row-selected|button-primary|button-commit|item:hover/.test(rule.selectorText)
+      const decl=rule.style
       const changes=[]
       for(const prop of decl){
         if(!/color$|^(fill|stroke|background-image|box-shadow)$/.test(prop)) continue
@@ -182,8 +183,21 @@
     `
   }
   function extra(p,dark){
-    const tile=':is(body,.v-window,.v-overlay-container) .popupContent .favourite-config .favourite-config-container .app-container .app'
+    const favorites='.popupContent .favourite-config'
+    const tile=favorites+' .favourite-config-container .app-container .app'
+    const trigger=':is(.v-slot-favorites,.slot-favorites) :is(button,.v-button)'
     return `
+    ${trigger}:not(:is(:disabled,.v-disabled)) :is(.v-icon,.icon) {color:${p.link}!important}
+    ${trigger}:not(:is(:disabled,.v-disabled)):is(:hover,:focus-visible,[aria-expanded="true"]) {
+      background-color:${p.bar}!important;color:${p.deep}!important
+    }
+    ${trigger}:not(:is(:disabled,.v-disabled)):is(:hover,:focus-visible,[aria-expanded="true"]) :is(.v-icon,.icon) {color:inherit!important}
+    ${trigger}:focus-visible, ${tile}:focus-visible {outline:2px solid ${p.link}!important;outline-offset:2px}
+    ${favorites} {background-color:${p.panel}!important;color:${p.ink}!important}
+    ${tile}:not(:is(.selected,:hover,:focus-visible)) {
+      background-color:${p.raised}!important;border-color:${p.line}!important;color:${p.ink}!important
+    }
+    ${tile}:not(:is(.selected,:hover,:focus-visible)) :is(.v-caption-label,.v-captiontext) {color:${p.ink}!important}
     ${tile} .icon .v-icon {color:${p.accent}!important}
     ${tile}:is(:hover,:focus-visible) {background-color:${p.accent}!important;border-color:${p.accent}!important}
     ${tile}.selected {background-color:${p.nav}!important;border-color:${p.nav}!important}
